@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>CSV → GeoJSON Points</title>
+  <style>
+    body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    textarea { width: 100%; min-height: 160px; }
+    #output { white-space: pre; background: #f4f4f4; padding: .75rem; border-radius: .5rem; overflow: auto; max-height: 40vh; }
+    .btn { cursor: pointer; padding: .5rem 1rem; border: 1px solid #ccc; border-radius: .4rem; margin: .3rem 0; background: #f9f9f9; }
+    .btn:active { transform: translateY(1px); }
+    #dropzone {
+      border: 2px dashed #aaa;
+      padding: 1.5rem;
+      text-align: center;
+      margin-bottom: 1rem;
+      border-radius: .5rem;
+      color: #555;
+    }
+    #dropzone.dragover {
+      border-color: #0078ff;
+      background: #eef6ff;
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+  <h1>Convertir un CSV (start_lat/start_lon) en GeoJSON Points</h1>
+
+  <div id="dropzone">Déposez un fichier CSV ici ou <input type="file" id="fileInput" accept=".csv,.txt"></div>
+
+  <p>Ou collez du CSV manuellement :</p>
+  <textarea id="csv" placeholder="id,start_lat,start_lon,end_lat,end_lon
+employé a1,44.8343041,-0.5832511,44.8300884,-0.6043433
+employé a2,44.8403274,-0.596658,44.8300884,-0.6043433"></textarea>
+
+  <div>
+    <button class="btn" id="convert">Convertir en GeoJSON</button>
+    <a id="download" class="btn" style="display:none;" download="points.geojson">Télécharger</a>
+  </div>
+
+  <h3>Résultat</h3>
+  <div id="output"></div>
+
+<script>
+(function(){
+  const csvArea = document.getElementById("csv");
+  const convertBtn = document.getElementById("convert");
+  const output = document.getElementById("output");
+  const download = document.getElementById("download");
+  const fileInput = document.getElementById("fileInput");
+  const dropzone = document.getElementById("dropzone");
+
+  function parseCSV(text) {
+    const lines = text.trim().split(/\r?\n/);
+    const headers = lines[0].split(/[\t,;]/).map(h => h.trim().toLowerCase());
+    const rows = lines.slice(1).map(line => {
+      const cols = line.split(/[\t,;]/).map(c => c.trim());
+      const obj = {};
+      headers.forEach((h,i) => obj[h] = cols[i] ?? "");
+      return obj;
+    });
+    return { headers, rows };
+  }
+
+  function toNumber(s) {
+    let t = (s ?? "").replace(",", ".").trim();
+    return parseFloat(t);
+  }
+
+  function rowsToGeoJSON(rows) {
+    const features = rows.map(row => {
+      const lat = toNumber(row["start_lat"]);
+      const lon = toNumber(row["start_lon"]);
+      if (!isFinite(lat) || !isFinite(lon)) return null;
+      return {
+        type: "Feature",
+        geometry: {
+          type: "Point",
+          coordinates: [lon, lat]
+        },
+        properties: {
+          id: row["id"] || ""
+        }
+      };
+    }).filter(f => f !== null);
+    return { type: "FeatureCollection", features };
+  }
+
+  function downloadJSON(obj) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    download.href = url;
+    download.style.display = "inline-block";
+  }
+
+  function processCSV(text) {
+    try {
+      const { rows } = parseCSV(text);
+      const geojson = rowsToGeoJSON(rows);
+      output.textContent = JSON.stringify(geojson, null, 2);
+      downloadJSON(geojson);
+    } catch (err) {
+      output.textContent = "Erreur : " + err.message;
+    }
+  }
+
+  convertBtn.addEventListener("click", () => {
+    processCSV(csvArea.value);
+  });
+
+  fileInput.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const text = await file.text();
+    csvArea.value = text;
+    processCSV(text);
+  });
+
+  dropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropzone.classList.add("dragover");
+  });
+
+  dropzone.addEventListener("dragleave", () => {
+    dropzone.classList.remove("dragover");
+  });
+
+  dropzone.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const text = await file.text();
+    csvArea.value = text;
+    processCSV(text);
+  });
+})();
+</script>
+</body>
+</html>
