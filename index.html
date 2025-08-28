@@ -4,43 +4,320 @@
   <meta charset="utf-8" />
   <title>CSV → GeoJSON Points</title>
   <style>
-    body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
-    textarea { width: 100%; min-height: 160px; }
-    #output { white-space: pre; background: #f4f4f4; padding: .75rem; border-radius: .5rem; overflow: auto; max-height: 40vh; }
-    .btn { cursor: pointer; padding: .5rem 1rem; border: 1px solid #ccc; border-radius: .4rem; margin: .3rem 0; background: #f9f9f9; }
-    .btn:active { transform: translateY(1px); }
-    #dropzone {
-      border: 2px dashed #aaa;
-      padding: 1.5rem;
-      text-align: center;
-      margin-bottom: 1rem;
-      border-radius: .5rem;
-      color: #555;
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
     }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #333;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .header h1 {
+      color: white;
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .header p {
+      color: rgba(255,255,255,0.9);
+      font-size: 1.1rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      text-decoration: none;
+      border-radius: 50px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .nav-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    }
+
+    .nav-btn:active {
+      transform: translateY(0);
+    }
+
+    #dropzone {
+      border: 3px dashed #e2e8f0;
+      padding: 3rem 2rem;
+      text-align: center;
+      margin-bottom: 2rem;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      color: #64748b;
+      font-size: 1.1rem;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
     #dropzone.dragover {
-      border-color: #0078ff;
-      background: #eef6ff;
-      color: #000;
+      border-color: #667eea;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      color: #1e40af;
+      transform: scale(1.02);
+    }
+
+    #dropzone:hover {
+      border-color: #cbd5e1;
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .file-label {
+      color: #667eea;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .section-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: #1e293b;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      padding: 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.9rem;
+      resize: vertical;
+      transition: all 0.3s ease;
+      background: #f8fafc;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      background: white;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 1rem;
+      margin: 1.5rem 0;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      cursor: pointer;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: white;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    #output {
+      white-space: pre;
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      color: #e2e8f0;
+      padding: 1.5rem;
+      border-radius: 12px;
+      overflow: auto;
+      max-height: 50vh;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      border: 1px solid #475569;
+    }
+
+    .example {
+      background: #f1f5f9;
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.85rem;
+      color: #475569;
+      border-left: 4px solid #667eea;
+    }
+
+    @media (max-width: 768px) {
+      .header h1 {
+        font-size: 2rem;
+      }
+      
+      .card {
+        padding: 1.5rem;
+        border-radius: 16px;
+      }
+      
+      .button-group {
+        flex-direction: column;
+      }
+      
+      .nav-buttons {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.6s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
   </style>
 </head>
 <body>
-  <h1>Convertir un CSV (start_lat/start_lon) en GeoJSON Points</h1>
+  <div class="container">
+    <div class="header fade-in">
+      <h1>🗺️ CSV → GeoJSON</h1>
+      <p>Convertissez facilement vos données CSV en points GeoJSON géoréférencés</p>
+    </div>
 
-  <div id="dropzone">Déposez un fichier CSV ici ou <input type="file" id="fileInput" accept=".csv,.txt"></div>
 
-  <p>Ou collez du CSV manuellement :</p>
-  <textarea id="csv" placeholder="id,start_lat,start_lon,end_lat,end_lon
+
+    <div class="card fade-in">
+      <div id="dropzone">
+        <span class="upload-icon">📁</span>
+        <div>
+          Déposez un fichier CSV ici ou 
+          <label for="fileInput" class="file-label">parcourez vos fichiers</label>
+        </div>
+        <input type="file" id="fileInput" accept=".csv,.txt">
+      </div>
+
+      <div class="section-title">✏️ Ou collez du CSV manuellement :</div>
+      
+      <textarea id="csv" placeholder="id,start_lat,start_lon,end_lat,end_lon
 employé a1,44.8343041,-0.5832511,44.8300884,-0.6043433
 employé a2,44.8403274,-0.596658,44.8300884,-0.6043433"></textarea>
 
-  <div>
-    <button class="btn" id="convert">Convertir en GeoJSON</button>
-    <a id="download" class="btn" style="display:none;" download="points.geojson">Télécharger</a>
-  </div>
+      <div class="button-group">
+        <button class="btn btn-primary" id="convert">
+          🚀 Convertir en GeoJSON
+        </button>
+        <a id="download" class="btn btn-secondary" style="display:none;" download="points.geojson">
+          💾 Télécharger
+        </a>
+      </div>
 
-  <h3>Résultat</h3>
-  <div id="output"></div>
+      <div class="section-title">📋 Format attendu :</div>
+      <div class="example">id,start_lat,start_lon,end_lat,end_lon
+employé a1,44.8343041,-0.5832511,44.8300884,-0.6043433
+employé a2,44.8403274,-0.596658,44.8300884,-0.6043433
+
+💡 Ce même fichier peut être utilisé pour calculer les itinéraires vélos.
+   Nom suggéré : coordonnees_adresses.csv</div>
+    </div>
+
+    <div class="card fade-in">
+      <div class="section-title">📄 Résultat</div>
+      <div id="output">Les données GeoJSON apparaîtront ici après conversion...</div>
+    </div>
+
+    <div class="card fade-in">
+      <div class="section-title">🚴 Étape suivante</div>
+      <p style="margin-bottom: 1.5rem; color: #64748b;">
+        Une fois votre fichier GeoJSON généré, vous pouvez analyser vos itinéraires vélo avec notre outil d'analyse avancé.
+      </p>
+      <div class="nav-buttons">
+        <a href="https://mariusbrion.github.io/analyseur/" class="nav-btn">
+          📊 Analyseur d'Itinéraires Vélo
+        </a>
+      </div>
+    </div>
+  </div>
 
 <script>
 (function(){
@@ -50,6 +327,13 @@ employé a2,44.8403274,-0.596658,44.8300884,-0.6043433"></textarea>
   const download = document.getElementById("download");
   const fileInput = document.getElementById("fileInput");
   const dropzone = document.getElementById("dropzone");
+
+  // Animation d'apparition progressive
+  setTimeout(() => {
+    document.querySelectorAll('.card').forEach((card, index) => {
+      card.style.animationDelay = `${index * 0.2}s`;
+    });
+  }, 100);
 
   function parseCSV(text) {
     const lines = text.trim().split(/\r?\n/);
@@ -91,7 +375,7 @@ employé a2,44.8403274,-0.596658,44.8300884,-0.6043433"></textarea>
     const blob = new Blob([JSON.stringify(obj, null, 2)], {type:"application/json"});
     const url = URL.createObjectURL(blob);
     download.href = url;
-    download.style.display = "inline-block";
+    download.style.display = "inline-flex";
   }
 
   function processCSV(text) {
@@ -100,8 +384,18 @@ employé a2,44.8403274,-0.596658,44.8300884,-0.6043433"></textarea>
       const geojson = rowsToGeoJSON(rows);
       output.textContent = JSON.stringify(geojson, null, 2);
       downloadJSON(geojson);
+      
+      // Animation de succès
+      convertBtn.style.background = "linear-gradient(135deg, #10b981, #059669)";
+      setTimeout(() => {
+        convertBtn.style.background = "linear-gradient(135deg, #10b981, #059669)";
+      }, 2000);
     } catch (err) {
-      output.textContent = "Erreur : " + err.message;
+      output.textContent = "❌ Erreur : " + err.message;
+      output.style.color = "#ef4444";
+      setTimeout(() => {
+        output.style.color = "#e2e8f0";
+      }, 3000);
     }
   }
 
@@ -115,6 +409,10 @@ employé a2,44.8403274,-0.596658,44.8300884,-0.6043433"></textarea>
     const text = await file.text();
     csvArea.value = text;
     processCSV(text);
+  });
+
+  dropzone.addEventListener("click", () => {
+    fileInput.click();
   });
 
   dropzone.addEventListener("dragover", (e) => {
